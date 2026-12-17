@@ -16,7 +16,7 @@ Montgomery County already runs strong resident tools. This prototype is a **fron
 | **Monty** (the County's AI assistant) | "Ask Montgomery" **links to Monty**. There is no competing chatbot in this app. |
 | **Alert Montgomery** | The Alerts tab shows sample alerts and links to the official sign-up page. |
 | **County Council** | Meeting cards link to official agendas, staff reports and the live stream. |
-| **Open data portal** | "Service pulse" is built to read the public *MC311 Service Requests* dataset. |
+| **Open data portal** | "Service pulse" shows totals computed from the County's public MC311 service request data. |
 | **Community Connect Portal** | Left in place; a production app would link to it, not duplicate it. |
 
 The same statement appears in the app on **More → About this prototype**.
@@ -38,7 +38,7 @@ Desktop shows the app inside a phone frame with a short pitch panel; mobile is f
 
 - All alerts, meetings and events are invented (`src/data/sample-content.ts`). The demo "today" is fixed at 2026-12-17.
 - The trash-day result uses a made-up schedule (`src/lib/trash.ts`); the card links to the County's real lookup.
-- Service pulse uses `src/data/mc311-sample.ts`: 500 synthetic rows labeled *"Sample — structured like the county's open MC311 dataset"*.
+- Service pulse is **real data**: totals for MC311 requests opened 2026-06-01 to 2026-12-16, retrieved 2026-12-17. It is a snapshot, and December is a partial month. If the totals file is empty, the screen falls back to 500 synthetic rows (`src/data/mc311-sample.ts`) labeled *"Sample data"*.
 - Non-English UI strings are **machine-drafted** and labeled in the app as needing review by a County translator. Service descriptions and sample content are English only.
 - Official links live in `src/data/links.ts`, each with `sourceUrl` and `retrievedDate`. Entries marked `needsVerification: true` should be confirmed before any real use (see the in-app About screen).
 
@@ -54,16 +54,20 @@ npm run build
 
 Stack: Next.js 15 App Router, TypeScript, Tailwind CSS v4, Vitest + Testing Library, zod. Font: Source Sans 3 via `next/font/google`. The build needs internet access to Google Fonts. In an offline sandbox you can point `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` at a mock file to check the build.
 
-### Using real MC311 data
+### Refreshing the MC311 data
 
-On a machine with internet access:
+Needs Node 22.18+ and internet access:
 
 ```bash
-node scripts/fetch-mc311.mjs            # newest 20,000 rows
-node scripts/fetch-mc311.mjs --max 5000
+node scripts/fetch-mc311.mjs --from 2026-06-01 --to 2026-12-16   # the range committed now
+node scripts/fetch-mc311.mjs                                     # last 6 full months + this month so far
 ```
 
-This downloads `https://data.montgomerycountymd.gov/api/views/xtyh-brr2/rows.csv?accessType=DOWNLOAD`, finds the columns by fuzzy header matching (the script prints the mapping it picked; check it), and writes `src/data/mc311-live.json`. Service pulse then switches to the live data and changes its label. To go back to sample data, reset that file to `{ "generatedAt": null, "source": null, "rows": [] }`.
+The script reads three fields (opened, closed, area) from the County's public view [MC311ServiceRequests-API](https://data.montgomerycountymd.gov/d/jrcn-in39), about 20 MB for six months. It checks the column titles, counts requests by month and area, compares every count with the portal's own, and writes nothing if any differ. Only totals go into `src/data/mc311-live.json` (about 14 KB); no request rows, addresses or ZIP codes are kept.
+
+- The parent dataset, `xtyh-brr2`, asked for a login when checked on 2026-12-17, and its CSV download link returned HTTP 410. The County could close the public view too; the committed totals would keep working.
+- Keep `--to` on or before the demo "today" (2026-12-17), or move that date as well. A test checks this.
+- To go back to sample data, reset the file to `{ "generatedAt": null, "totals": null }`.
 
 ## Layout
 

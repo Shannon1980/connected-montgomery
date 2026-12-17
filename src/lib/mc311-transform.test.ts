@@ -1,77 +1,91 @@
 import { describe, expect, it } from "vitest";
 // The fetch script's pure helpers live next to it so the script can run with plain Node.
-import { detectColumns, normalizeRow, toISODate, trimRows } from "../../scripts/mc311-transform.mjs";
+import { checkColumns, compareWithPortal, monthsBefore, NO_AREA, normalizeRow, toISODate } from "../../scripts/mc311-transform.mjs";
 import { pickDataset } from "@/data/mc311-source";
-import { MC311_SAMPLE } from "@/data/mc311-sample";
+import live from "@/data/mc311-live.json";
+import { DEMO_NOW } from "@/data/sample-content";
+import { buildTotals, viewTotals } from "./mc311";
+
+// Field names and titles as the portal published them on 2026-12-17.
+const PORTAL_COLUMNS = [
+  { fieldName: "sr_num", name: "SR ID" },
+  { fieldName: "created", name: "Opened" },
+  { fieldName: "closed", name: "Closed" },
+  { fieldName: "sr_stat_id", name: "Status" },
+  { fieldName: "department", name: "Department" },
+  { fieldName: "sr_area", name: "Area" },
+  { fieldName: "sr_sub_area", name: "Sub-Area" },
+  { fieldName: "faq_ques_text", name: "Attached Solution (Topic)" },
+  { fieldName: "last_upd", name: "Changed Date" },
+];
 
 describe("mc311 transform (fetch script helpers)", () => {
-  const headers = ["Service Request Number", "Created Date", "Close Date", "Department", "Solution Topic", "Status", "Zip Code"];
-
-  it("detects columns by fuzzy header names", () => {
-    expect(detectColumns(headers)).toEqual({
-      id: "Service Request Number",
-      created: "Created Date",
-      closed: "Close Date",
-      department: "Department",
-      category: "Solution Topic",
-      status: "Status",
-      zip: "Zip Code",
-    });
+  it("accepts the real columns and rejects missing or renamed ones", () => {
+    expect(() => checkColumns(PORTAL_COLUMNS)).not.toThrow();
+    expect(() => checkColumns(PORTAL_COLUMNS.filter((c) => c.fieldName !== "sr_area"))).toThrow(/sr_area/);
+    expect(() => checkColumns(PORTAL_COLUMNS.map((c) => (c.fieldName === "created" ? { ...c, name: "Changed" } : c)))).toThrow(/Changed/);
   });
 
-  it("parses US and ISO dates", () => {
-    expect(toISODate("07/04/2026 01:02:03 PM")).toBe("2026-07-04");
+  it("parses portal dates", () => {
     expect(toISODate("2026-07-04T13:02:03.000")).toBe("2026-07-04");
     expect(toISODate("")).toBeNull();
     expect(toISODate("garbage")).toBeNull();
   });
 
-  it("normalizes a raw CSV row", () => {
-    const cols = detectColumns(headers);
-    const row = normalizeRow(
-      {
-        "Service Request Number": "SR-1",
-        "Created Date": "11/02/2026 09:00:00 AM",
-        "Close Date": "",
-        Department: "DOT",
-        "Solution Topic": "Pothole",
-        Status: "In Progress",
-        "Zip Code": "20866-1234",
-      },
-      cols,
-    );
-    expect(row).toEqual({
-      id: "SR-1",
-      createdDate: "2026-11-02",
-      closedDate: null,
-      department: "DOT",
-      category: "Pothole",
-      status: "In Progress",
-      zip: "20866",
-    });
+  it("keeps only the fields the screen needs", () => {
+    expect(
+      normalizeRow({ created: "2026-11-02T09:00:00.000", closed: "", sr_area: "Transit", x_zipcode: "20866" }),
+    ).toEqual({ createdDate: "2026-11-02", closedDate: null, category: "Transit" });
+    expect(normalizeRow({ created: "2026-11-02T09:00:00.000", closed: "", sr_area: " " }).category).toBe(NO_AREA);
+    expect(() => normalizeRow({ created: "", closed: "", sr_area: "Transit" })).toThrow(/opened date/);
   });
 
-  it("drops rows without a created date and keeps the newest N", () => {
-    const rows = [
-      { id: "a", createdDate: "2026-01-01" },
-      { id: "b", createdDate: "2026-03-01" },
-      { id: "c", createdDate: "2026-02-01" },
-      { id: "d", createdDate: null },
+  it("finds the first day of an earlier month across a year end", () => {
+    expect(monthsBefore("2026-12-16", 6)).toBe("2026-06-01");
+    expect(monthsBefore("2026-02-28", 6)).toBe("2025-08-01");
+  });
+
+  it("reports every count that differs from the portal's", () => {
+    const totals = buildTotals(
+      [
+        { createdDate: "2026-06-01", closedDate: "2026-06-02", category: "Transit" },
+        { createdDate: "2026-07-01", closedDate: null, category: NO_AREA },
+      ],
+      "2026-06-01",
+      "2026-07-31",
+    );
+    const portal = [
+      { m: "2026-06-01T00:00:00.000", sr_area: "Transit", n: "1", closed: "1" },
+      { m: "2026-07-01T00:00:00.000", n: "1", closed: "0" },
     ];
-    expect(trimRows(rows, 2).map((r: { id: string }) => r.id)).toEqual(["b", "c"]);
+    expect(compareWithPortal(totals, portal).differences).toEqual([]);
+    expect(compareWithPortal(totals, [{ ...portal[0], n: "2" }, portal[1]]).differences).toEqual([
+      "2026-06 Transit: ours 1, portal 2",
+    ]);
+    expect(compareWithPortal(totals, portal.slice(0, 1)).differences).toHaveLength(1);
   });
 });
 
 describe("pickDataset", () => {
-  it("uses the sample when no live data is present", () => {
-    const d = pickDataset({ generatedAt: null, rows: [] }, MC311_SAMPLE);
+  it("falls back to the labeled sample when there are no real totals", () => {
+    const d = pickDataset({ generatedAt: null, totals: null });
     expect(d.kind).toBe("sample");
-    expect(d.rows).toBe(MC311_SAMPLE);
+    expect(d.totals.total).toBe(500);
   });
-  it("uses live data when present", () => {
-    const live = { generatedAt: "2026-12-17T00:00:00Z", rows: MC311_SAMPLE.slice(0, 3) };
-    const d = pickDataset(live, MC311_SAMPLE);
-    expect(d.kind).toBe("live");
-    expect(d.rows).toHaveLength(3);
+  it("uses real totals when present", () => {
+    const totals = buildTotals([{ createdDate: "2026-06-01", closedDate: null, category: "Transit" }], "2026-06-01", "2026-06-30");
+    expect(pickDataset({ generatedAt: "2026-12-17T00:00:00Z", totals })).toMatchObject({ kind: "live", totals });
+  });
+});
+
+describe.skipIf(!live.totals)("committed real totals", () => {
+  it("add up, and do not run past the demo's today", () => {
+    const { totals } = pickDataset(live);
+    const all = viewTotals(totals);
+    expect(all.total).toBe(totals.total);
+    expect(all.closed).toBe(totals.closed);
+    expect(totals.to <= DEMO_NOW.toISOString().slice(0, 10)).toBe(true);
+    expect(totals.months[0]).toBe(totals.from.slice(0, 7));
+    expect(totals.months.at(-1)).toBe(totals.to.slice(0, 7));
   });
 });
