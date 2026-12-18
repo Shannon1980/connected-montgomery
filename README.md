@@ -24,7 +24,7 @@ Montgomery County already runs strong resident tools. This prototype is a **fron
 | **Alert Montgomery** | The Alerts tab shows sample alerts and links to the official sign-up page. |
 | **County Council** | Meeting cards link to official agendas, staff reports and the live stream. |
 | **Open data portal** | "Service pulse" is built to read the public *MC311 Service Requests* dataset. |
-| **Community Connect Portal** (DHHS benefits) | Left in place; the Services directory links to it and does not duplicate it. |
+| **Community Connect Portal** | Left in place; a production app would link to it, not duplicate it. |
 
 The same statement appears in the app on **More → About this prototype**.
 
