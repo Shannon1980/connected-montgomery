@@ -94,4 +94,13 @@ scripts/                 fetch-mc311.mjs + mc311-transform.mjs (tested from src/
 
 ## Deploy
 
-`Jenkinsfile` (install → test → typecheck → build → Railway staging on `main`) and `railway.json` come from the scaffold and are unchanged.
+`Jenkinsfile`: install → test → typecheck → build → Railway staging on `main`. The Railway service also deploys from GitHub on every push to `main`.
+
+Railway settings live in `.railway/railway.ts` (Railway infrastructure as code), generated from `railway.json` with `railway config migrate`. Service variables are unmanaged, so the file never reads or writes secrets. Preview and apply changes from the repo root:
+
+```bash
+railway config plan    # preview only
+railway config apply   # changes the linked Railway environment
+```
+
+`railway.json` is no longer read by the service and can be removed once the IaC file has been applied.
