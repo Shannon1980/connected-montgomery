@@ -32,8 +32,8 @@ export default function AskPage() {
           How this would work
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">
-          <li>Connected Montgomery does not run its own chatbot. It opens Monty, the County&apos;s existing AI assistant.</li>
-          <li>In a production version, the hand-off would carry the resident&apos;s chosen language so they start in it.</li>
+          <li>Connected Montgomery does not run its own chatbot. It opens the County&apos;s Monty page, where the Monty chat window starts.</li>
+          <li>Monty replies in the language you start the conversation in. A production version could pass along the resident&apos;s chosen language, if the County&apos;s chat tool supports it.</li>
           <li>If Monty gains the ability to start MC311 requests, the app&apos;s Report flow would hand off to it as well.</li>
         </ul>
       </Card>

@@ -1,16 +1,16 @@
 "use client";
 
-import { LINKS } from "@/data/links";
+import { LINKS, TRANSITION_SOURCE } from "@/data/links";
 import { Card, PageHeader } from "@/components/ui";
 import { usePrefs } from "@/components/prefs-provider";
 
 const COMPLEMENTS = [
   ["MC311", "The app prepares a request summary and hands off to MC311 to submit it. It never submits requests itself."],
-  ["Monty", "“Ask Montgomery” opens Monty, the County's existing AI assistant. The app does not run a competing chatbot."],
+  ["Monty", "“Ask Montgomery” opens the County's Monty page, where Monty, the County's existing AI chat assistant, starts. The app does not run a competing chatbot."],
   ["Alert Montgomery", "Official emergency alerts and sign-up stay with Alert Montgomery. The app links residents to it."],
   ["County Council", "Meeting cards link to the Council's official agendas, staff reports and live stream."],
   ["Open data portal", "Service pulse is designed to read the County's public MC311 Service Requests dataset."],
-  ["Community Connect Portal", "The County's existing portal stays in place. In production, the app would link to it, not duplicate it."],
+  ["Community Connect Portal", "DHHS's existing portal for applying for and managing some County benefits stays in place. The app links to it and does not duplicate it."],
 ] as const;
 
 export default function AboutPage() {
@@ -30,9 +30,19 @@ export default function AboutPage() {
           What this is
         </h2>
         <p className="text-[0.9375rem]">
-          A clickable concept for <strong>Connected Montgomery</strong>, the countywide resident app recommended by the County
-          Executive&apos;s transition team: one place for County services, emergency alerts, community events, County Council
-          meetings and 311, designed for residents who face language or accessibility barriers.
+          A clickable concept for <strong>Connected Montgomery</strong>, a countywide resident app proposed in the December 2026
+          recommendations of County Executive Will Jawando&apos;s transition committees: a single digital hub for County
+          services, emergency alerts, County Council meetings, community events and 311. Those recommendations are a starting
+          point for the administration to consider, not a County decision. This prototype also explores accessibility and
+          language access, which the recommendation asks the County to set requirements for.
+        </p>
+        <p className="mt-2 text-[0.875rem]">
+          Source:{" "}
+          <a href={TRANSITION_SOURCE.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-link underline underline-offset-2">
+            {TRANSITION_SOURCE.title}
+            <span className="sr-only"> {t("common.opensNew")}</span>
+          </a>{" "}
+          (published by the transition, not on a County page).
         </p>
       </Card>
 
