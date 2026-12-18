@@ -54,7 +54,8 @@ export default function AccessPage() {
           </p>
         )}
         <p className="mt-2 text-[0.875rem] text-muted">
-          MC311 also offers interpretation by phone. <OfficialLink link={LINKS.languagePolicy}>County language policy</OfficialLink>
+          MC311 also offers phone interpretation in over 150 languages. <OfficialLink link={LINKS.mc311}>MC311</OfficialLink>{" "}
+          <OfficialLink link={LINKS.languagePolicy}>County website translation notice</OfficialLink>
         </p>
       </Card>
 
