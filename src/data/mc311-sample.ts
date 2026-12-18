@@ -2,7 +2,7 @@
  * SAMPLE DATA — structured like the County's open "MC311 Service Requests"
  * dataset (data.montgomerycountymd.gov, id xtyh-brr2), but every row here is
  * synthetic and generated deterministically. It does not describe real requests.
- * Run `node scripts/fetch-mc311.mjs` on a machine with internet to use real data.
+ * Used only when src/data/mc311-live.json holds no totals.
  */
 import type { MC311Row } from "@/lib/mc311";
 

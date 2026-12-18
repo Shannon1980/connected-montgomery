@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PrefsProvider } from "@/components/prefs-provider";
 import ServicesPage from "./services/page";
@@ -34,5 +34,39 @@ describe("Report screen", () => {
     expect(screen.getByText(/This prototype does not submit requests/)).toBeTruthy();
     const handoff = screen.getByRole("link", { name: /Continue on MC311/ });
     expect(handoff.getAttribute("href")).toBe(LINKS.potholes.url);
+  });
+});
+
+describe("Service pulse screen", () => {
+  const load = async (file: object) => {
+    vi.resetModules();
+    vi.doMock("@/data/mc311-live.json", () => ({ default: file }));
+    const [{ default: Page }, { PrefsProvider: Provider }] = await Promise.all([
+      import("./pulse/page"),
+      import("@/components/prefs-provider"),
+    ]);
+    render(<Provider><Page /></Provider>);
+  };
+  afterEach(() => vi.doUnmock("@/data/mc311-live.json"));
+
+  it("states source, range, retrieval date and the partial month for real data", async () => {
+    await load({
+      generatedAt: "2026-12-17T21:00:00Z",
+      totals: {
+        from: "2026-11-01", to: "2026-12-16", months: ["2026-11", "2026-12"], total: 30000, closed: 29000, sameDay: 20000, medianDays: 0,
+        categories: [{ label: "Transit", counts: [20000, 10000], closed: 29000, medianDays: 0 }],
+      },
+    });
+    expect(screen.getByText(/opened November 1, 2026 to December 16, 2026. Retrieved December 17, 2026/)).toBeTruthy();
+    expect(screen.getAllByText(/Partial month: December 1, 2026 to December 16, 2026 only/).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sample data")).toBeNull();
+    expect(screen.queryByText(/synthetic/)).toBeNull();
+  });
+
+  it("still labels the synthetic fallback as sample data", async () => {
+    await load({ generatedAt: null, totals: null });
+    expect(screen.getByText("Sample data")).toBeTruthy();
+    expect(screen.getByText(/synthetic/)).toBeTruthy();
+    expect(screen.queryByText(/Retrieved/)).toBeNull();
   });
 });

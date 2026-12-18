@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildTotals,
+  categoryBuckets,
   countByCategory,
   countByMonth,
   daysToClose,
   filterRows,
   medianDaysToClose,
+  partialMonths,
   summarize,
   topN,
+  viewTotals,
   type MC311Row,
 } from "./mc311";
 import { MC311_SAMPLE, generateSample } from "@/data/mc311-sample";
@@ -82,6 +86,38 @@ describe("filterRows", () => {
   it("filters by category and inclusive date range", () => {
     expect(filterRows(rows, { category: "Trash & recycling" }).map((r) => r.id)).toEqual(["3", "4"]);
     expect(filterRows(rows, { from: "2026-06-15", to: "2026-07-20" }).map((r) => r.id)).toEqual(["2", "3", "4"]);
+  });
+});
+
+describe("totals", () => {
+  const t = buildTotals(rows, "2026-06-01", "2026-08-31");
+  it("match counts taken straight from the rows, overall and per category", () => {
+    expect(viewTotals(t)).toEqual({ total: 5, open: 1, closed: 4, medianDays: 3, byMonth: countByMonth(rows) });
+    expect(categoryBuckets(t)).toEqual(countByCategory(rows));
+    expect(viewTotals(t, "Trash & recycling")).toEqual({
+      total: 2,
+      open: 0,
+      closed: 2,
+      medianDays: 5.5,
+      byMonth: [
+        { label: "2026-06", count: 0 },
+        { label: "2026-07", count: 2 },
+        { label: "2026-08", count: 0 },
+      ],
+    });
+  });
+});
+
+describe("partialMonths", () => {
+  it("is empty for whole months", () => {
+    expect(partialMonths("2026-06-01", "2026-11-30")).toEqual([]);
+  });
+  it("gives the covered dates of a partial first, last or only month", () => {
+    expect(partialMonths("2026-06-10", "2026-12-16")).toEqual([
+      { month: "2026-06", from: "2026-06-10", to: "2026-06-30" },
+      { month: "2026-12", from: "2026-12-01", to: "2026-12-16" },
+    ]);
+    expect(partialMonths("2026-12-03", "2026-12-16")).toEqual([{ month: "2026-12", from: "2026-12-03", to: "2026-12-16" }]);
   });
 });
 

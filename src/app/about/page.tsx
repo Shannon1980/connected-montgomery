@@ -57,7 +57,7 @@ export default function AboutPage() {
         <ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">
           <li>All alerts, Council meetings and events shown are made up for the demo.</li>
           <li>The trash-day result uses an invented schedule. Real days come from the County&apos;s lookup.</li>
-          <li>Service pulse uses a synthetic 500-row dataset shaped like the County&apos;s MC311 open data.</li>
+          <li>Service pulse is the exception: it shows real totals from the County&apos;s MC311 open data, retrieved December 17, 2026.</li>
           <li>Translations of app text are machine-drafted and need review by a County translator.</li>
           <li>No data leaves your device. Photos are previewed locally and never uploaded.</li>
         </ul>
